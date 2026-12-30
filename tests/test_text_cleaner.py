@@ -50,9 +50,8 @@ def test_output_type():
     result = clean_resume_text("Python")
     assert isinstance(result, str)
 
-def test_orignal_text_preserved():
+def test_original_text_preserved():
     raw_text = "   PYTHON   "
     clean_resume_text(raw_text)
     assert raw_text == "   PYTHON   "
 
-    
