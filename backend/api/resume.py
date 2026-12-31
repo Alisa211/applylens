@@ -1,11 +1,20 @@
+import pymupdf
+
 from fastapi import APIRouter, UploadFile, HTTPException
+
+from backend.services.resume_processor import process_resume
+from backend.schemas.resume import ResumeResponse, ResumeStatistics
 
 
 router = APIRouter()
 
 MAX_FILE_SIZE = 5 * 1024 * 1024
 
-@router.post("/upload_resume")
+
+@router.post(
+    "/upload_resume",
+    response_model=ResumeResponse
+)
 async def upload_resume(file: UploadFile):
 
     if file.content_type != "application/pdf":
@@ -34,11 +43,30 @@ async def upload_resume(file: UploadFile):
             detail="Invalid PDF file header"
         )
 
-    return {
-        "filename": file.filename,
-        "content_type": file.content_type,
-        "size_bytes": len(contents),
-        "size_kb": round(len(contents) / 1024, 2),
-        "message": "Resume uploaded successfully"
-    }
+    try:
+        result = process_resume(contents)
 
+    except pymupdf.FileDataError as error:
+        raise HTTPException(
+            status_code=422,
+            detail="Unable to read the PDF document"
+        ) from error
+
+    except ValueError as error:
+        raise HTTPException(
+            status_code=422,
+            detail="PDF is protected or contains no extractable text"
+        ) from error
+
+    return ResumeResponse(
+        filename=file.filename,
+        content_type=file.content_type,
+        size_bytes=len(contents),
+        size_kb=round(len(contents) / 1024, 2),
+        message="Resume processed successfully",
+        resume_data=ResumeStatistics(
+            total_pages=result["total_pages"],
+            total_words=result["total_words"],
+            total_characters=result["total_characters"]
+        )
+    )
