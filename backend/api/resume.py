@@ -1,3 +1,5 @@
+from fastapi import Form
+from backend.services.skill_extractor import compare_skills
 import pymupdf
 
 from fastapi import APIRouter, UploadFile, HTTPException
@@ -11,12 +13,7 @@ router = APIRouter()
 MAX_FILE_SIZE = 5 * 1024 * 1024
 
 
-@router.post(
-    "/upload_resume",
-    response_model=ResumeResponse
-)
-async def upload_resume(file: UploadFile):
-
+async def _read_resume(file: UploadFile):
     if file.content_type != "application/pdf":
         raise HTTPException(
             status_code=415,
@@ -58,6 +55,16 @@ async def upload_resume(file: UploadFile):
             detail="PDF is protected or contains no extractable text"
         ) from error
 
+    return contents, result
+
+
+@router.post(
+    "/upload_resume",
+    response_model=ResumeResponse
+)
+async def upload_resume(file: UploadFile):
+
+    contents, result = await _read_resume(file)
     return ResumeResponse(
         filename=file.filename,
         content_type=file.content_type,
@@ -70,3 +77,14 @@ async def upload_resume(file: UploadFile):
             total_characters=result["total_characters"]
         )
     )
+
+@router.post("/match_skills")
+async def match_skills(
+    file: UploadFile,
+    job_text: str = Form(..., min_length=1, max_length=20000),
+):
+    """Compare known skill mentions. No detected job skills means no score."""
+    if not job_text.strip():
+        raise HTTPException(status_code=422, detail="Enter a job description")
+    _, result = await _read_resume(file)
+    return compare_skills(result["raw_text"], job_text)

@@ -1,1 +1,13 @@
-[]
+{
+  "Python": ["python3"], "SQL": [], "Java": [], "JavaScript": ["js"],
+  "TypeScript": [], "C++": ["cpp"], "C#": ["c sharp"], ".NET": ["dotnet"],
+  "Node.js": ["nodejs"], "FastAPI": ["fast api"], "Flask": [], "Django": [],
+  "Pandas": [], "NumPy": [], "Scikit-learn": ["sklearn", "scikit learn"],
+  "Machine Learning": ["ml"], "Deep Learning": [], "PyTorch": [], "TensorFlow": [],
+  "XGBoost": [], "NLP": ["natural language processing"], "Computer Vision": [],
+  "LangChain": [], "MCP": ["model context protocol"], "Docker": [],
+  "PostgreSQL": ["postgres"], "MySQL": [], "Git": [], "GitHub Actions": [],
+  "CI/CD": ["ci cd"], "Power BI": ["powerbi"], "Excel": [], "Tableau": [],
+  "Spark": ["apache spark", "pyspark"], "Airflow": [], "AWS": [],
+  "Azure": [], "Linux": [], "Pytest": [], "ETL": []
+}
