@@ -1,4 +1,4 @@
-import pytest
+import pymupdf, pytest
 
 from fastapi.testclient import TestClient
 
@@ -146,3 +146,107 @@ def test_oversized_file(client):
     )
 
     assert response.status_code == 413
+
+
+def make_pdf(*pages, locked=False):
+
+    with pymupdf.open() as doc:
+
+        for text in pages:
+
+            page = doc.new_page()
+
+            if text:
+                page.insert_text((72, 72), text)
+
+        if locked:
+            return doc.tobytes(
+                encryption=pymupdf.PDF_ENCRYPT_AES_256,
+                owner_pw="test-owner",
+                user_pw="test-reader",
+            )
+
+        return doc.tobytes()
+
+def upload_pdf(client, content):
+
+    return client.post(
+        UPLOAD_URL,
+        files={
+            "file": (
+                "sample.pdf",
+                content,
+                "application/pdf"
+            )
+        }
+    )
+
+def test_blank_pdf(client):
+
+    response = upload_pdf(
+        client,
+        make_pdf("")
+    )
+
+    assert response.status_code == 422
+
+def test_locked_pdf(client):
+    response = upload_pdf(
+        client,
+        make_pdf("Python", locked=True)
+    )
+
+    assert response.status_code == 422
+
+def test_two_pages(client):
+
+    response = upload_pdf(
+        client,
+        make_pdf("Python SQL", "FastAPI")
+    )
+
+    assert response.status_code == 200
+
+    stats = response.json()["resume_data"]
+
+    assert stats["total_pages"] == 2
+
+    assert stats["total_words"] == 3
+
+def test_corrupted_pdf(client):
+    response = upload_pdf(
+        client,
+        b"%PDF-1.7\ninvalid"
+    )
+
+    assert response.status_code == 422
+
+def test_one_byte_over_limit(client):
+
+    content = b"%PDF-" + b"x" * (
+        5 * 1024 * 1024 - 4
+    )
+
+    assert len(content) == 5 * 1024 * 1024 + 1
+
+    response = upload_pdf(client, content)
+
+    assert response.status_code == 413
+
+def test_exact_limit(
+    client,
+    sample_pdf_bytes,
+    monkeypatch
+):
+
+    monkeypatch.setattr(
+        "backend.api.resume.MAX_FILE_SIZE",
+        len(sample_pdf_bytes)
+    )
+
+    response = upload_pdf(
+        client,
+        sample_pdf_bytes
+    )
+
+    assert response.status_code == 200
